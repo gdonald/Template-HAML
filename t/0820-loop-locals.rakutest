@@ -1,7 +1,6 @@
 #!/usr/bin/env raku
 
 use v6;
-use lib 'lib';
 use Template::HAML;
 use Test;
 

@@ -1,4 +1,3 @@
-use lib 'lib';
 use BDD::Behave;
 use MONKEY-SEE-NO-EVAL;
 use Template::HAML;

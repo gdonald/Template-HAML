@@ -1,4 +1,3 @@
-use lib 'lib';
 use BDD::Behave;
 
 sub find-rakumod(IO::Path $dir) {

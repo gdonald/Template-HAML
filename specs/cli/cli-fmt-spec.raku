@@ -1,4 +1,3 @@
-use lib 'lib', 'specs/lib';
 use BDD::Behave;
 use CLIRunner;
 use Template::HAML::Format;

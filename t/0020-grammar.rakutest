@@ -1,6 +1,5 @@
 
 use v6.d;
-use lib 'lib';
 use Template::HAML;
 use Template::HAML::Actions;
 use Template::HAML::Grammar;

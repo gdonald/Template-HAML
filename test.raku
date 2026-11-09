@@ -11,9 +11,9 @@ chdir $*PROGRAM.parent;
 my $jobs = max(2, ($*KERNEL.cpu-cores // 2) - 2);
 
 my @stages = (
-  { :name<prove6-direct>, :cmd['prove6', "-j$jobs", '-Ilib', 't'],
+  { :name<prove6-direct>, :cmd['prove6', "-j$jobs", '-Ilib', '-Ispecs/lib', 't'],
     :env(%())                                                                  },
-  { :name<prove6-ast>,    :cmd['prove6', "-j$jobs", '-Ilib', 't'],
+  { :name<prove6-ast>,    :cmd['prove6', "-j$jobs", '-Ilib', '-Ispecs/lib', 't'],
     :env(%(:HAML_DEFAULT_EMIT<ast>))                                           },
   { :name<behave>,        :cmd['behave', '--exclude-tag', 'benchmark', '--parallel', $jobs.Str],
     :env(%())                                                                  },
