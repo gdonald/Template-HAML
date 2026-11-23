@@ -36,6 +36,15 @@ constant CONFIG-VAR     = '$_haml_config';
 constant CTX-VAR        = '$_haml_ctx';
 constant LINE-VAR       = '$_haml_line';
 
+my atomicint $direct-eval-count = 0;
+
+sub direct-eval-count(--> Int) is export { $direct-eval-count }
+
+sub counted-eval(Str:D $code) {
+  $direct-eval-count⚛++;
+  EVAL $code;
+}
+
 sub reserved-local-name(Str $name --> Bool) {
   $name.starts-with('_haml_');
 }
@@ -48,13 +57,17 @@ class DirectCodegen is export {
   has @!current-locals;
   has @!scope-vars;
   has @.helper-names;
+  has Bool $.check-expressions;
 
-  submethod BUILD(Template::HAML::Config :$config, :@helper-names) {
+  submethod BUILD(Template::HAML::Config :$config, :@helper-names, Bool :$check-expressions = True) {
     $!config = $config // Template::HAML::Config.new;
     @!helper-names = @helper-names;
+    $!check-expressions = $check-expressions;
   }
 
   method !try-precompile(Str $expr) {
+    return Nil unless $!check-expressions;
+
     # Loop variables (in @!scope-vars) can shadow a top-level local of the
     # same name. The wrapper signature must not list a name twice; prefer the
     # innermost (scope-vars) over the outer (current-locals).
@@ -87,7 +100,7 @@ class DirectCodegen is export {
     my $err;
     {
       CATCH { default { $err = .message; } }
-      EVAL $body;
+      counted-eval($body);
     }
     $err;
   }
@@ -953,4 +966,12 @@ class DirectCodegen is export {
     @lines.push: '}';
     @lines.join("\n") ~ "\n";
   }
+}
+
+sub compile-direct-fn(Node:D $tree, Template::HAML::Config $config, :@helper-names --> Code) is export {
+  my $unchecked = DirectCodegen.new(:$config, :@helper-names, :!check-expressions).emit-direct($tree);
+  my &fn = try counted-eval($unchecked);
+  return &fn if &fn.defined;
+
+  counted-eval(DirectCodegen.new(:$config, :@helper-names).emit-direct($tree));
 }

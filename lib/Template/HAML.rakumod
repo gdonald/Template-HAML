@@ -54,11 +54,14 @@ sub slurp-template(IO::Path:D $path, Template::HAML::Config:D $cfg --> Str) {
 my %fn-cache;
 my %repo-cache;
 my %direct-cache;
+my $direct-cache-lock = Lock.new;
 
 sub direct-cache-clear(--> Int) {
-  my $n = %direct-cache.elems;
-  %direct-cache = ();
-  $n;
+  $direct-cache-lock.protect: {
+    my $n = %direct-cache.elems;
+    %direct-cache = ();
+    $n;
+  }
 }
 
 sub fn-cache-clear(--> Int) {
@@ -68,7 +71,7 @@ sub fn-cache-clear(--> Int) {
 }
 
 register-invalidation-listener({
-  %direct-cache = ();
+  $direct-cache-lock.protect: { %direct-cache = () };
   %fn-cache     = ();
 });
 
@@ -288,12 +291,10 @@ class HAML is export {
   method !do-render-direct(Str:D $src, %locals, Template::HAML::Config $cfg, $ctx) {
     my @helper-names = context-helper-names($ctx.defined ?? $ctx.user-context !! Nil);
     my $key = compute-cache-key($src, $cfg) ~ "\x[1D]" ~ @helper-names.join(',');
-    unless %direct-cache{$key}:exists {
-      my $tree = self!compile-source($src, $cfg);
-      my $code = DirectCodegen.new(:config($cfg), :@helper-names).emit-direct($tree);
-      %direct-cache{$key} = EVAL $code;
-    }
-    my &fn = %direct-cache{$key};
+    my &fn = $direct-cache-lock.protect: {
+      %direct-cache{$key} //= compile-direct-fn(self!compile-source($src, $cfg), $cfg, :@helper-names);
+    };
+
     fn(%locals, :_haml_config($cfg), :_haml_ctx($ctx));
   }
 

@@ -1,0 +1,52 @@
+#!/usr/bin/env raku
+
+use v6;
+use Template::HAML;
+use Template::HAML::Config;
+use Template::HAML::DirectCodegen;
+use Template::HAML::X;
+use Test;
+
+plan 3;
+
+{
+  my $before = direct-eval-count;
+
+  HAML.render(
+    :src(q:to/HAML/),
+      %h1= $title
+      %a{|%(href => $base ~ "/deals")} deals
+      - if $items.elems > 1
+        %p= $items.elems ~ " items"
+      %ul
+        - for $items.list -> $item
+          %li= $item.uc
+      = $footer ~ "!"
+      HAML
+    :locals(%( title => 'Deals', base => '/app', items => <a b c>, footer => 'end' )),
+    :config(Template::HAML::Config.new(:emit<direct>)),
+  );
+
+  is direct-eval-count() - $before, 1, 'the first direct render of a compiling template runs one EVAL';
+}
+
+{
+  my $error;
+
+  try {
+    HAML.render(
+      :src(q:to/HAML/),
+        %h1= $title
+        %p
+          = no_such_sub_xyzzy()
+        HAML
+      :locals(%( title => 'Deals' )),
+      :config(Template::HAML::Config.new(:emit<direct>)),
+    );
+
+    CATCH { when X::HAML::Eval { $error = $_ } }
+  }
+
+  is $error.line, 3, 'an expression that does not compile raises X::HAML::Eval with its line';
+  is $error.column, 1, 'an expression that does not compile raises X::HAML::Eval with its column';
+}
