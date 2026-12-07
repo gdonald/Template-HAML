@@ -2,6 +2,37 @@
 
 All notable changes to this project will be documented in this file.
 
+## v0.9.7 - 2026-12-06
+
+### Fixed
+
+- **Locals inside `for` and `given` blocks.** The direct-emit renderer passes
+  template locals into `for` and `given` block scopes, so an interpolated
+  attribute inside a loop body (`%a{href: "/deals/#{$deal.id}"}`) can read a
+  local passed to the template.
+- **Compile warning.** Loading `Template::HAML` no longer prints a sink-context
+  warning. A test now fails if any module under `lib` prints a compile warning.
+- **Direct render cache.** Reads and writes of the in-process direct render
+  cache are guarded by a lock, so concurrent renders from several threads do
+  not corrupt it.
+
+### Changed
+
+- **Direct-emit compile.** The first direct render of a template compiles it
+  with one `EVAL` instead of one per Raku expression. Each expression is checked
+  on its own only when that compile fails, so `X::HAML::Eval` still reports the
+  line and column of the expression that does not compile.
+- **CI.** Tests run in Jenkins first, and the GitHub workflow runs once the
+  Jenkins build passes. Both install BDD::Behave from git, and Jenkins limits
+  the number of parallel test jobs to the pod's CPU limit.
+- **Test include path.** `.behave` and `test.raku` set `lib` and `specs/lib` as
+  include paths, replacing the `use lib` line at the top of each test and spec.
+
+### Removed
+
+- **`docs-src/`.** The MkDocs documentation source is no longer in this
+  repository. The manual is maintained in the keayl.dev site.
+
 ## v0.9.6 — 2026-08-02
 
 ### Fixed
