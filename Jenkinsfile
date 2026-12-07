@@ -35,9 +35,11 @@ pipeline {
     timeout(time: 60, unit: 'MINUTES')
   }
 
+  // $*KERNEL.cpu-cores reports the node's cores, not the pod's CPU limit.
   environment {
     HAML_BENCH_ITERS = '10'
     HAML_RUN_BENCH = '1'
+    TEST_JOBS = '4'
   }
 
   // A failing test stage marks the build failed and the stages after it
